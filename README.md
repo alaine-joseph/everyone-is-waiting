@@ -4,7 +4,7 @@
 
 Computers have detected this kind of standstill, a deadlock, for decades. Companies mostly find out when a date slips. This reads ordinary status updates, works out who is waiting for whom, finds the circles, and lists every single decision that would free the most people.
 
-**[Play it](https://alaine-joseph.github.io/everyone-is-waiting/)**: three stuck companies, one or two decisions each. Then paste your own updates. Nothing leaves your browser.
+**[Play it](https://alaine-joseph.github.io/everyone-is-waiting/)**: three stuck companies, then two [real outages at Facebook and Google](CASE-STUDIES.md) where the people who could fix the system were waiting for the system. Then paste your own updates. Nothing leaves your browser.
 
 ```
 CIRCLE: Legal -> Finance -> Product -> Legal
