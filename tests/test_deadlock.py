@@ -105,4 +105,16 @@ def test_equal_moves_are_all_offered():
 def test_every_wait_in_a_level_has_a_price():
     for name, _, _ in build_docs.LEVELS:
         waits = read(parse((ROOT / f"examples/{name}.md").read_text(encoding="utf-8")))
-        assert {w.waiter for w in waits} == set(build_docs.PRICE[name])
+        price = build_docs.PRICE[name]
+        assert all(f"{w.waiter}>{w.on[0]}" in price or w.waiter in price for w in waits)
+        assert {k.split(">")[0] for k in price} == {w.waiter for w in waits}
+
+
+def test_the_real_outages_are_loops():
+    assert [set(c) for c in load("google-2019").circles] == [{"Network", "Engineers", "Tools"}]
+    assert set(load("facebook-2021").stuck) == {"Network", "Engineers", "Tools", "DNS", "Users"}
+
+
+def test_our_tools_means_the_tools_team():
+    (w,) = read(parse("## Engineers\nWe can't debug this without our internal Tools.\n## Tools\nFine."))
+    assert (w.waiter, w.on) == ("Engineers", ("Tools",))

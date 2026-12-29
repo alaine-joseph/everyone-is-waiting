@@ -63,6 +63,7 @@ def _tag(text: str, names: list[tuple[str, int]], me: int) -> str:
     text = re.sub(r"[<>]", " ", text)
     for name, i in names:
         text = re.sub(rf"(?<![\w<]){re.escape(name)}(?![\w>])", f"<{i}>", text, flags=re.I)
+    text = re.sub(r"\b(?:our|my) (?=(?:[\w-]+ ){0,2}<\d+>)", "the ", text, flags=re.I)  # "our internal Tools" is Tools, not us
     return re.sub(r"\b(?:us|our|ours|we|me|my|I)\b", f"<{me}>", text)
 
 

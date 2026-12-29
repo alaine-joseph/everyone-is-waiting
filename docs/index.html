@@ -26,7 +26,7 @@ button:disabled{opacity:.5;cursor:default}
 .team.stuck{border-color:var(--stuck)}.team.free{border-color:var(--free)}
 .team h3{margin:0 0 4px;font-size:1.05rem}.team h3 span{font-weight:400;color:var(--dim)}
 .team p{margin:0 0 10px}
-.team button{padding:8px 14px;font-size:15px}
+.team button{margin:0 8px 8px 0;padding:8px 14px;font-size:15px}
 .team button.chosen{background:var(--free);border-color:var(--free);color:#fff;opacity:1}
 .result{background:var(--card);border-radius:14px;padding:18px 20px;margin:0 0 16px}
 .result:empty{display:none}.result p:last-child{margin:0}
@@ -38,6 +38,7 @@ button:disabled{opacity:.5;cursor:default}
 .map text{font:700 18px system-ui,sans-serif;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px}
 section.own{border-top:2px solid var(--ink);margin-top:56px;padding-top:36px}
 textarea{width:100%;min-height:290px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff;color:var(--ink);resize:vertical;margin-bottom:12px}
+blockquote{margin:0 0 1em;padding-left:16px;border-left:3px solid var(--line);max-width:40em}
 ul{padding-left:1.2em;margin:0 0 1em}li{margin:0 0 .35em}
 footer{border-top:2px solid var(--line);margin-top:48px;padding-top:22px;font-size:15px;color:var(--dim)}
 @media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}.map{position:static;order:-1;max-width:440px}}
@@ -50,6 +51,7 @@ footer{border-top:2px solid var(--line);margin-top:48px;padding-top:22px;font-si
 <h1>Everyone is waiting.</h1>
 <p>Nobody is slacking. Every team has a good reason: they're waiting for another team. Follow the reasons far enough and you end up where you started, and nothing will ever move.</p>
 <p>These are the updates on your desk this morning. Find the knot, and undo it.</p>
+<div class="row" id="real" role="group" aria-label="Go straight to a real outage"></div>
 </header>
 
 <section aria-labelledby="title">
@@ -85,7 +87,7 @@ Customer is ready. Just need the contract from Legal.</textarea>
 </section>
 
 <footer>
-<p>The companies here are invented. The program counts who gets unstuck. It can't tell you what is safe to skip.</p>
+<p>The first three companies are invented. The last two outages are real. The program counts who gets unstuck. It can't tell you what is safe to skip.</p>
 <p><a href="https://github.com/alaine-joseph/everyone-is-waiting">Code, test results and known failures</a>. Built by <a href="https://github.com/alaine-joseph">Alaine Joseph</a>.</p>
 </footer>
 </main>
@@ -116,7 +118,7 @@ function draw(box,d,{arrows,cut=[],held=null}){
 let n=0,L,chosen,over;
 function start(i){n=i;L=LEVELS[n];chosen=[];over=false;
  $('title').textContent=`${n+1} of ${LEVELS.length}: ${L.title}`;
- $('brief').textContent=L.allowed===1?'You can make one decision: let one team go ahead without what they are waiting for.':`This time there is more than one knot. You can make ${L.allowed} decisions.`;
+ $('brief').textContent=(L.real?L.real.intro+' ':'')+(L.allowed===1?'You can make one decision: let one team go ahead without what they are waiting for.':`This time there is more than one knot. You can make ${L.allowed} decisions.`);
  $('result').replaceChildren();$('controls').replaceChildren();render()}
 function render(){
  const people=L.updates.map(u=>u.who),held=stuck(people,L.waits.filter(w=>!chosen.includes(w)));
@@ -124,16 +126,19 @@ function render(){
   for(const w of L.waits.filter(w=>w.waiter===u.who)){const b=el('button','quiet'+(chosen.includes(w)?' chosen':''),(chosen.includes(w)?'Going ahead without ':'Go ahead without ')+w.on.join(' or '));b.disabled=over||chosen.includes(w);b.onclick=()=>choose(w);b.setAttribute('aria-label',u.who+': '+b.textContent);c.append(b)}
   return c}));
  draw($('map'),L,{arrows:over,cut:chosen,held:over?held:null});return held}
+const price=w=>L.price[w.waiter+'>'+w.on[0]]||L.price[w.waiter];
 function choose(w){chosen.push(w);over=chosen.length===L.allowed;const held=render(),r=$('result');r.replaceChildren();
- if(!over){r.append(el('strong','','One decision left.'),el('p','',L.price[w.waiter]));r.scrollIntoView({block:'nearest'});return}
+ if(!over){r.append(el('strong','','One decision left.'),el('p','',price(w)));r.scrollIntoView({block:'nearest'});return}
  const total=L.stuck.length,freed=total-held.length;
  r.append(el('strong','',held.length?freed?`${freed} of ${total} are moving. ${names(held)} ${held.length>1?'are':'is'} still stuck.`:'Nothing moved.':'Everyone is moving.'));
- for(const c of chosen)r.append(el('p','',L.price[c.waiter]));
+ for(const c of chosen)r.append(el('p','',price(c)));
  if(held.length)r.append(el('p','dim','The red arrows on the map are the knot. A decision outside it can’t undo it.'));
- else r.append(el('p','dim',`${L.circles.length>1?'Any one arrow from each red circle':'Any arrow in the red circle'} would have worked. The hard part is choosing the one you can live with.`));
+ else if(!L.real)r.append(el('p','dim',`${L.circles.length>1?'Any one arrow from each red circle':'Any arrow in the red circle'} would have worked. The hard part is choosing the one you can live with.`));
+ if(L.real){const q=el('blockquote','','“…'.slice(0,/^[a-z]/.test(L.real.quote)?2:1)+L.real.quote+'”'),a=el('a','',L.real.source);a.href=L.real.url;const f=el('p','dim','Source: ');f.append(a,'. The updates below are my paraphrase of it.');r.append(el('p','',L.real.after),q,f)}
  const again=el('button',held.length?'':'quiet','Try again');again.onclick=()=>{start(n);$('title').focus()};
  const next=el('button',held.length?'quiet':'',n+1<LEVELS.length?'Next company':'Try your own company');next.onclick=()=>{if(n+1<LEVELS.length){start(n+1);$('title').focus()}else{$('own').scrollIntoView({block:'center'});$('own').focus()}};
  $('controls').replaceChildren(...(held.length?[again,next]:[next,again]));$('title').scrollIntoView({block:'start'})}
+LEVELS.forEach((l,i)=>{if(l.real){const b=el('button','quiet','It really happened: '+l.title);b.onclick=()=>{start(i);$('title').focus();$('title').scrollIntoView({block:'start'})};$('real').append(b)}});
 start(0);
 
 const PY='https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';let engine;
